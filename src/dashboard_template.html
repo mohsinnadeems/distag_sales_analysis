@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distag Q1 Sales Dashboard</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f6f7f9;--surface:#ffffff;--border:#e3e6ea;--text:#191919;--text2:#5f6670;--grid:#eceef1;
+  --y2024:#257de0;--y2025:#f47230;--y2026:#00b894;
+  --up:#1b64be;--down:#c83a3b;--neutral:#efefef;--accent:#0f4a96;--on-accent:#ffffff;
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme:dark;--bg:#111214;--surface:#191919;--border:#2e3135;--text:#efefef;--text2:#a3a8ae;--grid:#2a2c30;
+    --y2024:#338ced;--y2025:#e76624;--y2026:#00a888;--up:#6aabf1;--down:#eb6263;--neutral:#383838;--accent:#84b9f3;--on-accent:#0e1a2b;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;--bg:#111214;--surface:#191919;--border:#2e3135;--text:#efefef;--text2:#a3a8ae;--grid:#2a2c30;
+  --y2024:#338ced;--y2025:#e76624;--y2026:#00a888;--up:#6aabf1;--down:#eb6263;--neutral:#383838;--accent:#84b9f3;--on-accent:#0e1a2b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{padding:20px 24px 8px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--text2);margin:0}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:8px 24px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--border)}
+nav.tabs button{border:1px solid var(--border);background:var(--surface);color:var(--text);padding:7px 12px;border-radius:8px;cursor:pointer;font:inherit}
+nav.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:end;padding:12px 24px}
+.filters label{display:flex;flex-direction:column;font-size:12px;color:var(--text2);gap:3px}
+.filters select{min-width:150px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font:inherit}
+.filters button{padding:7px 12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer;font:inherit}
+.active-filters{font-size:12px;color:var(--text2);padding:0 24px}
+main{padding:8px 24px 40px}
+section.tab{display:none}section.tab.on{display:block}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;min-width:0}
+.card h2{font-size:15px;margin:0 0 4px}
+.card p.note{color:var(--text2);font-size:12px;margin:0 0 10px}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px}
+.kpi .l{font-size:12px;color:var(--text2)}.kpi .v{font-size:24px;font-weight:650;margin-top:2px}
+.kpi .d{font-size:12px;margin-top:2px}
+.up{color:var(--up)}.down{color:var(--down)}
+.chartbox{position:relative;height:280px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--text2);cursor:pointer;user-select:none;position:sticky;top:0;background:var(--surface)}
+th.sorted::after{content:" ▾"}th.sorted.asc::after{content:" ▴"}
+.tablewrap{overflow:auto;max-height:520px}
+.pill{display:inline-block;min-width:62px;padding:1px 6px;border-radius:5px;text-align:right}
+.findings{margin:0;padding-left:18px}.findings li{margin:6px 0}
+.wi-ctrl{display:flex;gap:16px;flex-wrap:wrap;align-items:end;margin:8px 0 4px}
+.wi-ctrl label{display:flex;flex-direction:column;font-size:12px;color:var(--text2);gap:3px}
+.wi-ctrl select{padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font:inherit;min-width:210px}
+.wi-ctrl input,#t-wi input{padding:5px 7px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font:inherit;text-align:right}
+.wi-ctrl input{width:110px}#t-wi input{width:110px}
+#t-wi input.changed{border-color:var(--accent);outline:1px solid var(--accent)}
+.wi-ctrl button{padding:7px 12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer;font:inherit}
+.badge{font-size:11px;padding:2px 6px;border-radius:5px;border:1px solid var(--border);color:var(--text2)}
+footer{color:var(--text2);font-size:12px;padding:0 24px 24px}
+@media (max-width:600px){header,main,.filters,nav.tabs{padding-left:16px;padding-right:16px}.chartbox{height:240px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Distag Q1 Sales Dashboard</h1>
+  <p class="sub">Net sales (EUR, VAT exclusive), January–March 2024, 2025 and 2026. Credits are netted off. Use the filters to explore; every chart has a table beside it.</p>
+</header>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+  <button role="tab" data-tab="bu">Business units</button>
+  <button role="tab" data-tab="region">Regions</button>
+  <button role="tab" data-tab="manager">Sales managers</button>
+  <button role="tab" data-tab="forecast">March 2026 forecast</button>
+  <button role="tab" data-tab="whatif">What-if forecast</button>
+  <button role="tab" data-tab="insights">Insights</button>
+</nav>
+<div class="filters" id="filters">
+  <label>Business unit<select id="f-bu"></select></label>
+  <label>Region<select id="f-region"></select></label>
+  <label>Sales manager<select id="f-manager"></select></label>
+  <label>Product tier 1<select id="f-tier1"></select></label>
+  <label>Month<select id="f-month"><option value="">All (Jan–Mar)</option><option value="1">January</option><option value="2">February</option><option value="3">March</option></select></label>
+  <button id="reset" type="button">Reset filters</button>
+</div>
+<div class="active-filters" id="active"></div>
+<main>
+<section class="tab on" id="tab-overview">
+  <div class="kpis" id="kpis"></div>
+  <div class="grid">
+    <div class="card"><h2>Sales by month</h2><p class="note">Each month compared with the same month in earlier years.</p><div class="chartbox"><canvas id="c-month"></canvas></div></div>
+    <div class="card"><h2>Sales by product tier 1</h2><p class="note">Q1 sales by year for the six main product categories.</p><div class="chartbox"><canvas id="c-tier"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>Product tier 1 table</h2><div class="tablewrap" id="t-tier"></div></div>
+</section>
+<section class="tab" id="tab-bu">
+  <div class="grid">
+    <div class="card"><h2>Sales by business unit</h2><p class="note">Q1 sales for each year.</p><div class="chartbox"><canvas id="c-bu"></canvas></div></div>
+    <div class="card"><h2>Year-on-year change, 2026 vs 2025</h2><p class="note">Change in Q1 sales value.</p><div class="chartbox"><canvas id="c-bu-chg"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>Business unit table</h2><div class="tablewrap" id="t-bu"></div></div>
+</section>
+<section class="tab" id="tab-region">
+  <div class="grid">
+    <div class="card"><h2>Sales by customer region</h2><p class="note">Q1 sales for each year.</p><div class="chartbox"><canvas id="c-region"></canvas></div></div>
+    <div class="card"><h2>Year-on-year change, 2026 vs 2025</h2><p class="note">Change in Q1 sales value.</p><div class="chartbox"><canvas id="c-region-chg"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>Region table</h2><div class="tablewrap" id="t-region"></div></div>
+</section>
+<section class="tab" id="tab-manager">
+  <div class="card"><h2>Year-on-year change by sales manager, 2026 vs 2025</h2><p class="note">Sorted by change. "Office" and "Inter" are house/internal accounts, not individual managers.</p><div class="chartbox" style="height:460px"><canvas id="c-mgr-chg"></canvas></div></div>
+  <div class="card" style="margin-top:16px"><h2>Sales manager table</h2><p class="note">Click a column header to sort.</p><div class="tablewrap" id="t-manager"></div></div>
+</section>
+<section class="tab" id="tab-forecast">
+  <div class="card"><h2>How accurate were the March forecasts?</h2>
+    <p class="note">Every method used only data up to the end of February; actual March sales were used only to score it. The same test was repeated for March 2025 to check the ranking is stable. Lower WAPE is better. Filters above do not apply to this tab.</p>
+    <div class="chartbox"><canvas id="c-wape"></canvas></div><div class="tablewrap" id="t-scores" style="margin-top:12px"></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>March 2026: forecast vs actual by business unit and product tier 1</h2>
+    <p class="note">Seasonal naive = March 2025 sales. Gradient boosting = machine learning model. Error = forecast minus actual.</p>
+    <div class="chartbox" style="height:460px"><canvas id="c-fc"></canvas></div>
+    <div class="tablewrap" id="t-fc" style="margin-top:12px"></div></div>
+</section>
+<section class="tab" id="tab-whatif">
+  <div class="kpis" id="wi-kpis"></div>
+  <div class="card"><h2>What if January and February had been different?</h2>
+    <p class="note">Choose a forecasting method, then change January or February 2026 sales: the March 2026 forecast recalculates instantly. Each method keeps what it learned from history and applies it to the new inputs, matching the Python code. Retraining on new data, or forecasting months beyond March, needs the Python pipeline to be rerun. Filters above do not apply to this tab.</p>
+    <div class="wi-ctrl">
+      <label>Forecasting method<select id="wi-method"></select></label>
+      <label>Tullow: change Jan–Feb by %<input type="number" step="1" data-bu="Tullow" class="wi-pct" value="0"></label>
+      <label>Dungannon: change Jan–Feb by %<input type="number" step="1" data-bu="Dungannon" class="wi-pct" value="0"></label>
+      <label>Ipswich: change Jan–Feb by %<input type="number" step="1" data-bu="Ipswich" class="wi-pct" value="0"></label>
+      <button type="button" id="wi-reset">Reset to actual data</button>
+    </div>
+    <p class="note" id="wi-desc" style="margin:8px 0 0;color:var(--text)"></p>
+  </div>
+  <div class="grid" style="margin-top:16px">
+    <div class="card"><h2 id="wi-chart-title">March 2026 forecast by business unit</h2><p class="note">Original forecast, scenario forecast and actual March sales.</p><div class="chartbox"><canvas id="c-wi"></canvas></div></div>
+    <div class="card"><h2>All methods under this scenario</h2><p class="note">Click a row to switch method. WAPE compares each forecast with actual March 2026 (lower is better).</p><div class="tablewrap" id="t-wi-all"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>Scenario inputs and forecasts</h2><p class="note">Type over any January or February figure. Changed cells are outlined.</p><div class="tablewrap" id="t-wi" style="max-height:none"></div></div>
+</section>
+<section class="tab" id="tab-insights">
+  <div class="grid">
+    <div class="card"><h2>Where did 2026 growth come from?</h2><p class="note">Change in Q1 sales from 2025 to 2026, split by customer type. Axis starts at €8m to make the changes visible.</p><div class="chartbox"><canvas id="c-bridge"></canvas></div><div id="t-bridge"></div></div>
+    <div class="card"><h2>Key findings for management</h2><ul class="findings" id="findings"></ul></div>
+  </div>
+  <div class="grid" style="margin-top:16px">
+    <div class="card"><h2>Average order line value (EUR)</h2><p class="note">Mean value of positive sales lines by business unit.</p><div class="tablewrap" id="t-aov"></div></div>
+    <div class="card"><h2>Credits as % of gross sales</h2><p class="note">Returns and credits by business unit.</p><div class="tablewrap" id="t-credit"></div></div>
+    <div class="card"><h2>Customer concentration</h2><p class="note">Share of Q1 sales from the largest customers.</p><div class="tablewrap" id="t-conc"></div></div>
+  </div>
+</section>
+</main>
+<footer>Source: Distag QCS transactional sales data (anonymised). Prepared as part of the KTP candidate assessment.</footer>
+<script>/*__CHARTJS__*/</script>
+<script>
+const DATA=/*__DATA__*/null;
+const YEARS=[2024,2025,2026];
+const C=Object.fromEntries(DATA.cols.map((c,i)=>[c,i]));
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const yc=y=>css('--y'+y);
+const eur=v=>'€'+Math.round(v).toLocaleString('en-GB');
+const eurk=v=>(Math.abs(v)>=1e6?'€'+(v/1e6).toFixed(2)+'m':'€'+Math.round(v/1e3).toLocaleString('en-GB')+'k');
+const pct=v=>(v==null||!isFinite(v))?'–':(v>0?'+':'')+v.toFixed(1)+'%';
+const sgn=v=>(v>0?'+':v<0?'−':'')+eur(Math.abs(v));
+const cls=v=>v>0?'up':v<0?'down':'';
+const arrow=v=>v>0?'▲ ':v<0?'▼ ':'';
+const F={bu:'',region:'',manager:'',tier1:'',month:''};
+const charts={};
+
+function uniq(col){return [...new Set(DATA.rows.map(r=>r[C[col]]))].sort();}
+function fillSelect(id,col,label){const s=document.getElementById(id);s.innerHTML=`<option value="">All ${label}</option>`+uniq(col).map(v=>`<option>${v}</option>`).join('');s.onchange=()=>{F[col]=s.value;render();};}
+fillSelect('f-bu','bu','business units');fillSelect('f-region','region','regions');fillSelect('f-manager','manager','managers');fillSelect('f-tier1','tier1','tiers');
+document.getElementById('f-month').onchange=e=>{F.month=e.target.value;render();};
+document.getElementById('reset').onclick=()=>{for(const k in F)F[k]='';document.querySelectorAll('.filters select').forEach(s=>s.value='');render();};
+
+function rows(){return DATA.rows.filter(r=>(!F.bu||r[C.bu]===F.bu)&&(!F.region||r[C.region]===F.region)&&(!F.manager||r[C.manager]===F.manager)&&(!F.tier1||r[C.tier1]===F.tier1)&&(!F.month||r[C.month]==F.month));}
+function pivot(rs,dim){const m={};for(const r of rs){const k=dim?r[C[dim]]:'Total';(m[k]??=Object.fromEntries(YEARS.map(y=>[y,0])))[r[C.year]]+=r[C.amount];}return m;}
+function yoyRows(m){return Object.entries(m).map(([k,v])=>({k,...v,c25:v[2025]-v[2024],p25:v[2024]?((v[2025]-v[2024])/Math.abs(v[2024])*100):null,c26:v[2026]-v[2025],p26:v[2025]?((v[2026]-v[2025])/Math.abs(v[2025])*100):null}));}
+
+function grid(){return {color:css('--grid')};}
+function baseOpts(extra={}){return Object.assign({responsive:true,maintainAspectRatio:false,animation:false,
+  plugins:{legend:{position:'bottom',labels:{color:css('--text2'),boxWidth:12,boxHeight:12}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${eur(c.parsed.y??c.parsed.x)}`}}},
+  scales:{x:{grid:{display:false},ticks:{color:css('--text2')}},y:{grid:grid(),ticks:{color:css('--text2'),callback:v=>eurk(v)},border:{display:false}}}},extra);}
+function draw(id,cfg){charts[id]?.destroy();charts[id]=new Chart(document.getElementById(id),cfg);}
+function yearBars(id,m,order){const labels=order||Object.keys(m);draw(id,{type:'bar',data:{labels,datasets:YEARS.map(y=>({label:String(y),data:labels.map(l=>m[l]?.[y]||0),backgroundColor:yc(y),borderRadius:4,borderSkipped:'start',maxBarThickness:28}))},options:baseOpts()});}
+function changeBars(id,list,horizontal){const labels=list.map(r=>r.k),vals=list.map(r=>r.c26);
+  const o=baseOpts({indexAxis:horizontal?'y':'x'});o.plugins.legend.display=false;
+  o.plugins.tooltip.callbacks.label=c=>{const r=list[c.dataIndex];return `2026 vs 2025: ${sgn(r.c26)} (${pct(r.p26)})`;};
+  const vs={grid:grid(),ticks:{color:css('--text2'),callback:v=>eurk(v)},border:{display:false}},cs={grid:{display:false},ticks:{color:css('--text2')}};
+  o.scales=horizontal?{x:vs,y:cs}:{x:cs,y:vs};
+  draw(id,{type:'bar',data:{labels,datasets:[{label:'Change',data:vals,backgroundColor:vals.map(v=>v>=0?css('--up'):css('--down')),borderRadius:4,maxBarThickness:26}]},options:o});}
+
+function table(el,list,dimLabel,total=true){
+  const cols=[['k',dimLabel],[2024,'Q1 2024'],[2025,'Q1 2025'],[2026,'Q1 2026'],['c25','Change 25 vs 24'],['p25','% 25 vs 24'],['c26','Change 26 vs 25'],['p26','% 26 vs 25'],['share','Share 2026']];
+  const tot=list.reduce((a,r)=>a+r[2026],0);list.forEach(r=>r.share=tot?r[2026]/tot*100:0);
+  const host=document.getElementById(el);let sortKey=host.dataset.sort||2026,asc=host.dataset.asc==='1';
+  const sorted=[...list].sort((a,b)=>{const x=a[sortKey],y=b[sortKey];if(typeof x==='string')return asc?x.localeCompare(y):y.localeCompare(x);return asc?(x??-1e18)-(y??-1e18):(y??-1e18)-(x??-1e18);});
+  const fmt=(k,v)=>k==='k'?v:(k==='p25'||k==='p26')?`<span class="pill ${cls(v)}">${arrow(v)}${pct(v)}</span>`:(k==='c25'||k==='c26')?`<span class="${cls(v)}">${sgn(v)}</span>`:k==='share'?v.toFixed(1)+'%':eur(v);
+  let h='<table><thead><tr>'+cols.map(([k,l])=>`<th data-k="${k}" class="${k==sortKey?'sorted'+(asc?' asc':''):''}">${l}</th>`).join('')+'</tr></thead><tbody>';
+  for(const r of sorted)h+='<tr>'+cols.map(([k])=>`<td>${fmt(k,r[k])}</td>`).join('')+'</tr>';
+  if(total&&list.length>1){const t={k:'Total'};YEARS.forEach(y=>t[y]=list.reduce((a,r)=>a+r[y],0));t.c25=t[2025]-t[2024];t.p25=t.c25/t[2024]*100;t.c26=t[2026]-t[2025];t.p26=t.c26/t[2025]*100;t.share=100;h+='<tr style="font-weight:650">'+cols.map(([k])=>`<td>${fmt(k,t[k])}</td>`).join('')+'</tr>';}
+  host.innerHTML=h+'</tbody></table>';
+  host.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=isNaN(th.dataset.k)?th.dataset.k:+th.dataset.k;host.dataset.asc=(host.dataset.sort==String(k)&&host.dataset.asc!=='1')?'1':'0';host.dataset.sort=k;table(el,list,dimLabel,total);});
+}
+
+function render(){
+  const act=Object.entries(F).filter(([,v])=>v).map(([k,v])=>`${k==='tier1'?'tier':k}: ${k==='month'?['','Jan','Feb','Mar'][v]:v}`);
+  document.getElementById('active').textContent=act.length?'Filtered by '+act.join(' · '):'Showing all data';
+  const rs=rows();
+  const tot=pivot(rs,null).Total||{2024:0,2025:0,2026:0};
+  const k=[];YEARS.forEach((y,i)=>{let d='';if(i){const p=YEARS[i-1],c=tot[y]-tot[p],pc=tot[p]?c/Math.abs(tot[p])*100:null;d=`<div class="d ${cls(c)}">${arrow(c)}${sgn(c)} (${pct(pc)}) vs ${p}</div>`;}k.push(`<div class="kpi"><div class="l">Q1 ${y} sales</div><div class="v">${eurk(tot[y])}</div>${d}</div>`);});
+  const lines=rs.reduce((a,r)=>{a[r[C.year]]=(a[r[C.year]]||0)+r[C.lines];return a;},{});
+  k.push(`<div class="kpi"><div class="l">Sales lines, 2026</div><div class="v">${(lines[2026]||0).toLocaleString('en-GB')}</div><div class="d">${(lines[2025]||0).toLocaleString('en-GB')} in 2025</div></div>`);
+  document.getElementById('kpis').innerHTML=k.join('');
+  // month
+  const mm={};for(const r of rs){const l=['','January','February','March'][r[C.month]];(mm[l]??={2024:0,2025:0,2026:0})[r[C.year]]+=r[C.amount];}
+  yearBars('c-month',mm,['January','February','March'].filter(l=>mm[l]));
+  const tier=pivot(rs,'tier1');yearBars('c-tier',tier,Object.keys(tier).sort());table('t-tier',yoyRows(tier),'Product tier 1');
+  for(const [dim,label] of [['bu','Business unit'],['region','Region']]){const m=pivot(rs,dim);const list=yoyRows(m).sort((a,b)=>b[2026]-a[2026]);yearBars('c-'+dim,m,list.map(r=>r.k));changeBars('c-'+dim+'-chg',list,false);table('t-'+dim,list,label);}
+  const mg=yoyRows(pivot(rs,'manager'));changeBars('c-mgr-chg',[...mg].sort((a,b)=>b.c26-a.c26),true);table('t-manager',mg,'Sales manager');
+}
+
+function renderForecast(){
+  const fc=DATA.forecast,methods=Object.keys(fc['2026'].scores);
+  const o=baseOpts();o.scales.y.ticks.callback=v=>v+'%';o.plugins.tooltip.callbacks.label=c=>`${c.dataset.label}: WAPE ${c.parsed.y.toFixed(1)}%`;
+  draw('c-wape',{type:'bar',data:{labels:methods.map(m=>m.replace(/^\S+ /,'')),datasets:[['2025','March 2025 back-test',yc(2025)],['2026','March 2026 test',yc(2026)]].map(([y,l,c])=>({label:l,data:methods.map(m=>fc[y].scores[m].WAPE),backgroundColor:c,borderRadius:4,maxBarThickness:28}))},options:o});
+  let h='<table><thead><tr><th>Method</th><th>WAPE Mar 2026</th><th>MAE Mar 2026</th><th>Bias Mar 2026</th><th>WAPE Mar 2025</th></tr></thead><tbody>';
+  const best=Math.min(...methods.map(m=>fc['2026'].scores[m].WAPE));
+  for(const m of methods){const s=fc['2026'].scores[m],b=fc['2025'].scores[m];h+=`<tr${s.WAPE===best?' style="font-weight:650"':''}><td>${m.replace(/^\S+ /,'')}${s.WAPE===best?' <span class="badge">best 2026</span>':''}</td><td>${s.WAPE.toFixed(1)}%</td><td>${eur(s.MAE)}</td><td>${pct(s['Bias_%'])}</td><td>${b.WAPE.toFixed(1)}%</td></tr>`;}
+  document.getElementById('t-scores').innerHTML=h+'</tbody></table>';
+  const rows=fc['2026'].forecasts.sort((a,b)=>b.Actual-a.Actual);const lab=rows.map(r=>`${r.bu} · ${r.tier1}`);
+  const ds=[['Actual','Actual',css('--text2')],['B1 Seasonal naive','Seasonal naive',yc(2024)],['ML Gradient boosting','Gradient boosting',yc(2026)]];
+  const o2=baseOpts({indexAxis:'y'});o2.scales={x:{grid:grid(),ticks:{color:css('--text2'),callback:v=>eurk(v)},border:{display:false}},y:{grid:{display:false},ticks:{color:css('--text2')}}};o2.plugins.tooltip.callbacks.label=c=>`${c.dataset.label}: ${eur(c.parsed.x)}`;
+  draw('c-fc',{type:'bar',data:{labels:lab,datasets:ds.map(([k,l,c])=>({label:l,data:rows.map(r=>r[k]),backgroundColor:c,borderRadius:3,maxBarThickness:10}))},options:o2});
+  const ms=['B1 Seasonal naive','B2 Last month','S1 Growth-adjusted seasonal','S2 Seasonal ratio','ML Gradient boosting'];
+  let t='<table><thead><tr><th>Business unit · tier</th><th>Actual</th>'+ms.map(m=>`<th>${m.replace(/^\S+ /,'')}</th>`).join('')+'<th>ML error</th></tr></thead><tbody>';
+  for(const r of rows){const e=r['ML Gradient boosting']-r.Actual;t+=`<tr><td>${r.bu} · ${r.tier1}</td><td>${eur(r.Actual)}</td>`+ms.map(m=>`<td>${eur(r[m])}</td>`).join('')+`<td class="${e>0?'up':'down'}">${sgn(e)}</td></tr>`;}
+  document.getElementById('t-fc').innerHTML=t+'</tbody></table>';
+}
+
+function renderInsights(){
+  const I=DATA.insights,b=I.bridge['2026'];
+  const steps=[['Q1 2025',b.start,'t'],['Lost customers',b.lost,'d'],['Existing customers',b.retained_change,'d'],['New customers',b.new,'d'],['Q1 2026',b.end,'t']];
+  let run=0;const lo=[],hi=[],col=[];
+  for(const [l,v,ty] of steps){if(ty==='t'){lo.push(0);hi.push(v);run=v;col.push(css('--text2'));}else{lo.push(Math.min(run,run+v));hi.push(Math.max(run,run+v));run+=v;col.push(v>=0?css('--up'):css('--down'));}}
+  const o=baseOpts();o.plugins.legend.display=false;o.scales.y.min=8e6;
+  o.plugins.tooltip.callbacks.label=c=>{const [l,v,ty]=steps[c.dataIndex];return ty==='t'?`${l}: ${eur(v)}`:`${l}: ${sgn(v)}`;};
+  draw('c-bridge',{type:'bar',data:{labels:steps.map(s=>s[0]),datasets:[{data:steps.map((s,i)=>[lo[i],hi[i]]),backgroundColor:col,borderRadius:4,maxBarThickness:46}]},options:o});
+  document.getElementById('t-bridge').innerHTML=`<table><tbody><tr><td>Lost customers (${b.n_lost})</td><td class="down">${sgn(b.lost)}</td></tr><tr><td>Existing customers (${b.n_kept})</td><td class="up">${sgn(b.retained_change)}</td></tr><tr><td>New customers (${b.n_new})</td><td class="up">${sgn(b.new)}</td></tr></tbody></table>`;
+  const bus=['Dungannon','Ipswich','Tullow'];const yt=(obj,f)=>'<table><thead><tr><th>Business unit</th>'+YEARS.map(y=>`<th>${y}</th>`).join('')+'</tr></thead><tbody>'+bus.map(u=>`<tr><td>${u}</td>`+YEARS.map(y=>`<td>${f(obj[u+'|'+y])}</td>`).join('')+'</tr>').join('')+'</tbody></table>';
+  document.getElementById('t-aov').innerHTML=yt(I.aov,v=>'€'+v.toFixed(2));
+  document.getElementById('t-credit').innerHTML=yt(I.credit_rate,v=>v.toFixed(2)+'%');
+  document.getElementById('t-conc').innerHTML='<table><thead><tr><th>Year</th><th>Top 10</th><th>Top 20</th><th>Active customers</th></tr></thead><tbody>'+YEARS.map(y=>{const c=I.concentration[y];return `<tr><td>${y}</td><td>${c.top10.toFixed(1)}%</td><td>${c.top20.toFixed(1)}%</td><td>${c.active}</td></tr>`;}).join('')+'</tbody></table>';
+  const all=pivot(DATA.rows,null).Total,bu=pivot(DATA.rows,'bu'),mg=pivot(DATA.rows,'manager'),t1=pivot(DATA.rows,'tier1');
+  const ch=(m,k)=>(m[k][2026]-m[k][2025])/m[k][2025]*100;
+  const f=[
+    `<b>Growth accelerated:</b> Q1 sales rose ${pct((all[2026]-all[2025])/all[2025]*100)} in 2026 (to ${eurk(all[2026])}), after ${pct((all[2025]-all[2024])/all[2024]*100)} in 2025.`,
+    `<b>Growth is all in Ireland and Northern Ireland:</b> Dungannon ${pct(ch(bu,'Dungannon'))} and Tullow ${pct(ch(bu,'Tullow'))}, while Ipswich was flat (${pct(ch(bu,'Ipswich'))}).`,
+    `<b>Existing customers drove growth:</b> ${sgn(b.retained_change)} from customers who bought in both years. New-customer sales (${sgn(b.new)}) only offset lost customers (${sgn(b.lost)}), so winning new accounts is not yet adding net growth.`,
+    `<b>Ipswich warning signs:</b> average order line value fell from €${I.aov['Ipswich|2024'].toFixed(0)} to €${I.aov['Ipswich|2026'].toFixed(0)}, and one manager's accounts (Tanya) fell ${Math.abs(ch(mg,'Tanya')).toFixed(1)}%. Worth reviewing account allocation and pricing.`,
+    `<b>Product tier 3.B is the only category shrinking</b> (${Math.abs(ch(t1,'3.B')).toFixed(1)}% down), against strong growth in 2.H (${pct(ch(t1,'2.H'))}) and 1.T (${pct(ch(t1,'1.T'))}).`,
+    `<b>Concentration is steady:</b> the top 10 customers make up ${I.concentration['2026'].top10.toFixed(0)}% of sales, so losing a key account would be material. Key-account plans for the top 20 are advisable.`,
+    `<b>Forecasting:</b> the machine learning model gave the most accurate March 2026 forecast (WAPE ${DATA.forecast['2026'].scores['ML Gradient boosting'].WAPE.toFixed(1)}%), but simple methods won the March 2025 back-test, so more history is needed before relying on any single method.`];
+  document.getElementById('findings').innerHTML=f.map(x=>`<li>${x}</li>`).join('');
+}
+
+const WI=DATA.whatif.map(r=>({...r,base_jan:r.jan,base_feb:r.feb}));
+const WM=[
+ {id:'ml',name:'Gradient boosting (ML)',f:r=>r.k_ml*(r.jan+r.feb),d:'Machine learning model: applies the daily March pattern it learned from all 18 series to this year\'s Jan–Feb level. Responds to January and February.'},
+ {id:'s2',name:'Seasonal ratio',f:r=>r.k_s2*(r.jan+r.feb),d:'Jan–Feb daily sales rate × the average March uplift seen in earlier years, adjusted for working days. Responds to January and February.'},
+ {id:'s1',name:'Growth-adjusted seasonal',f:r=>r.jf_prev>0?r.b1*(r.jan+r.feb)/r.jf_prev:r.b1,d:'March 2025 × this year\'s Jan–Feb growth on last year. Responds to January and February.'},
+ {id:'b2',name:'Last month',f:r=>r.feb,d:'Baseline: March = February. Only February matters, so changing January does nothing.'},
+ {id:'b1',name:'Seasonal naive',f:r=>r.b1,d:'Baseline: March 2026 = March 2025. It ignores this year\'s figures entirely, which is why it missed 2026\'s growth.'}];
+let wiSel='ml';
+const wiBase=r=>({...r,jan:r.base_jan,feb:r.base_feb});
+const wiWape=f=>{let e=0,a=0;for(const r of WI){e+=Math.abs(f(r)-r.actual);a+=Math.abs(r.actual);}return e/a*100;};
+const wiMark=inp=>{const r=WI[+inp.dataset.i];inp.classList.toggle('changed',Math.round(r[inp.dataset.m])!==Math.round(r['base_'+inp.dataset.m]));};
+document.getElementById('wi-method').innerHTML=WM.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+document.getElementById('wi-method').onchange=e=>{wiSel=e.target.value;renderWhatIf(false);};
+function renderWhatIf(rebuild){
+  const M=WM.find(m=>m.id===wiSel);
+  const tot=f=>WI.reduce((a,r)=>a+f(r),0);
+  const sc=tot(M.f),og=tot(r=>M.f(wiBase(r))),act=tot(r=>r.actual),w=wiWape(M.f),w0=wiWape(r=>M.f(wiBase(r)));
+  const chg=sc-og;
+  document.getElementById('wi-desc').textContent=M.d;
+  document.getElementById('wi-kpis').innerHTML=
+    `<div class="kpi"><div class="l">${M.name}: March 2026 forecast</div><div class="v">${eurk(sc)}</div>${Math.round(chg)?`<div class="d ${cls(chg)}">${arrow(chg)}${sgn(chg)} vs original</div>`:'<div class="d">Same as original</div>'}</div>`+
+    `<div class="kpi"><div class="l">Actual March 2026</div><div class="v">${eurk(act)}</div><div class="d">For reference</div></div>`+
+    `<div class="kpi"><div class="l">Error vs actual (WAPE)</div><div class="v">${w.toFixed(1)}%</div><div class="d">${w0.toFixed(1)}% with the real Jan–Feb figures</div></div>`;
+  const bu={};for(const r of WI){const b=(bu[r.bu]??={o:0,s:0,a:0});b.o+=M.f(wiBase(r));b.s+=M.f(r);b.a+=r.actual;}
+  const labs=Object.keys(bu).sort();
+  document.getElementById('wi-chart-title').textContent=`${M.name}: March 2026 forecast by business unit`;
+  draw('c-wi',{type:'bar',data:{labels:labs,datasets:[['Original forecast','o',yc(2024)],['Scenario forecast','s',yc(2026)],['Actual March 2026','a',css('--text2')]].map(([l,k,c])=>({label:l,data:labs.map(b=>bu[b][k]),backgroundColor:c,borderRadius:4,maxBarThickness:28}))},options:baseOpts()});
+  let h='<table><thead><tr><th>Method</th><th>Original</th><th>Scenario</th><th>Change</th><th>WAPE</th></tr></thead><tbody>';
+  for(const m of WM){const s1=tot(m.f),o1=tot(r=>m.f(wiBase(r))),c1=s1-o1;
+    h+=`<tr data-m="${m.id}" style="cursor:pointer${m.id===wiSel?';font-weight:650;background:var(--neutral)':''}"><td>${m.name}</td><td>${eurk(o1)}</td><td>${eurk(s1)}</td><td>${Math.round(c1)?`<span class="${cls(c1)}">${sgn(c1)}</span>`:'–'}</td><td>${wiWape(m.f).toFixed(1)}%</td></tr>`;}
+  const all=document.getElementById('t-wi-all');all.innerHTML=h+'</tbody></table>';
+  all.querySelectorAll('tr[data-m]').forEach(tr=>tr.onclick=()=>{wiSel=tr.dataset.m;document.getElementById('wi-method').value=wiSel;renderWhatIf(false);});
+  const host=document.getElementById('t-wi');
+  if(rebuild){let t='<table><thead><tr><th>Business unit · tier</th><th>Jan 2026</th><th>Feb 2026</th><th id="wi-colname"></th><th>Change vs original</th><th>Actual March</th></tr></thead><tbody>';
+    WI.forEach((r,i)=>{t+=`<tr><td>${r.bu} · ${r.tier1}</td><td><input type="number" step="100" data-i="${i}" data-m="jan" value="${Math.round(r.jan)}" aria-label="${r.bu} ${r.tier1} January"></td><td><input type="number" step="100" data-i="${i}" data-m="feb" value="${Math.round(r.feb)}" aria-label="${r.bu} ${r.tier1} February"></td><td id="wi-f-${i}"></td><td id="wi-d-${i}"></td><td>${eur(r.actual)}</td></tr>`;});
+    host.innerHTML=t+'<tr style="font-weight:650"><td>Total</td><td id="wi-tj"></td><td id="wi-tf"></td><td id="wi-tfc"></td><td id="wi-td"></td><td>'+eur(act)+'</td></tr></tbody></table>';
+    host.querySelectorAll('input').forEach(inp=>{wiMark(inp);inp.oninput=()=>{const r=WI[+inp.dataset.i],v=parseFloat(inp.value);r[inp.dataset.m]=isFinite(v)?v:0;wiMark(inp);renderWhatIf(false);};});}
+  document.getElementById('wi-colname').textContent=M.name;
+  WI.forEach((r,i)=>{document.getElementById('wi-f-'+i).textContent=eur(M.f(r));const c=M.f(r)-M.f(wiBase(r));document.getElementById('wi-d-'+i).innerHTML=Math.round(c)?`<span class="${cls(c)}">${sgn(c)}</span>`:'–';});
+  document.getElementById('wi-tj').textContent=eur(tot(r=>r.jan));document.getElementById('wi-tf').textContent=eur(tot(r=>r.feb));
+  document.getElementById('wi-tfc').textContent=eur(sc);document.getElementById('wi-td').innerHTML=Math.round(chg)?`<span class="${cls(chg)}">${sgn(chg)}</span>`:'–';
+}
+function wiApplyPct(){const p={};document.querySelectorAll('.wi-pct').forEach(x=>p[x.dataset.bu]=(parseFloat(x.value)||0)/100);
+  WI.forEach(r=>{const f=1+(p[r.bu]||0);r.jan=r.base_jan*f;r.feb=r.base_feb*f;});renderWhatIf(true);}
+document.querySelectorAll('.wi-pct').forEach(x=>x.oninput=wiApplyPct);
+document.getElementById('wi-reset').onclick=()=>{document.querySelectorAll('.wi-pct').forEach(x=>x.value=0);wiApplyPct();};
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+b.dataset.tab));const hide=['forecast','whatif','insights'].includes(b.dataset.tab);document.getElementById('filters').style.display=hide?'none':'';document.getElementById('active').style.display=hide?'none':'';Object.values(charts).forEach(c=>c.resize());});
+Chart.defaults.font.family=getComputedStyle(document.body).fontFamily;
+render();renderForecast();renderInsights();renderWhatIf(true);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{render();renderForecast();renderInsights();renderWhatIf(false);});
+</script>
+</body>
+</html>
