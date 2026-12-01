@@ -20,7 +20,7 @@ CHARTJS = ROOT / "vendor" / "package" / "dist" / "chart.umd.js"
 
 
 def cube(df: pd.DataFrame) -> tuple[list, list]:
-    """Aggregate sales by year, month, BU, region, manager and tier 1 for in-browser filtering.
+    """Aggregate sales by year, month, BU, region, manager, and tier 1 for in-browser filtering.
 
     Returns:
         (rows as lists, column names) - compact enough to embed in the HTML.
