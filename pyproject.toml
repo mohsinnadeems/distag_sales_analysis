@@ -1,7 +1,7 @@
 [project]
 name = "distag-sales-analysis"
 version = "0.1.0"
-description = "Add your description here"
+description = "Distag QCS sales analysis, March forecasting and interactive management dashboard (KTP assessment)"
 requires-python = ">=3.13"
 dependencies = [
     "black>=26.10.1",
